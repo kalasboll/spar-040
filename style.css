@@ -1,6 +1,6 @@
 /* Spår 040
    Layout: kartan fyller hela skärmen. Överst en tunn rad med namn och GPS-status,
-   nederst ett blad med närmaste spår som fälls upp till hela spellistan.
+   nederst ett blad med närmaste kassett som fälls upp till hela spellistan.
    På breda skärmar blir bladet en panel till vänster.
    En värld, ett tema: Malmö om natten. Natriumgult gatljus, UV-lila för det låsta. */
 
@@ -61,29 +61,39 @@ a { color: inherit; }
 .maplibregl-ctrl-attrib a { color: var(--fog); }
 .maplibregl-ctrl-attrib-button { filter: invert(1); opacity: .7; }
 
+/* Kassetter: nålarna på kartan och märkena i listan. Själva kassetten ritas av tape() i app.js. */
+.pin, .code {
+  position: relative; flex: none; display: block; padding: 0;
+  border: 1.5px solid var(--uv); border-radius: 4px;
+  color: var(--uv);
+}
+.pin svg, .code svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; }
+.pin svg circle, .code svg circle { fill: currentColor; stroke: none; }
+.pin svg text, .code svg text {
+  fill: currentColor; stroke: none;
+  font: 600 9.5px var(--font-body); letter-spacing: .02em; text-anchor: middle; dominant-baseline: central;
+}
+
 /* Nålar */
 .pin-wrap { z-index: 1; }
 .pin-wrap.is-selected, .pin-wrap.is-next { z-index: 3; }
 .pin {
-  position: relative; display: grid; place-items: center;
-  width: 36px; height: 36px; padding: 0; border-radius: 50%;
-  border: 1.5px solid var(--uv);
+  width: 48px; height: 31px;
   background: rgba(10, 11, 17, .88);
-  color: var(--uv);
-  font: 600 11px/1 var(--font-body); letter-spacing: .02em;
   box-shadow: 0 0 0 4px rgba(165, 123, 255, .14), 0 0 22px rgba(165, 123, 255, .55);
 }
 .pin[data-state="unlocked"] {
   border-color: var(--sodium); background: var(--sodium); color: var(--ink);
   box-shadow: 0 0 0 4px rgba(255, 138, 31, .18), 0 0 26px rgba(255, 138, 31, .7);
 }
-.far .pin { width: 28px; height: 28px; font-size: 9.5px; box-shadow: 0 0 0 3px rgba(165, 123, 255, .14), 0 0 14px rgba(165, 123, 255, .5); }
+.far .pin { width: 38px; height: 25px; box-shadow: 0 0 0 3px rgba(165, 123, 255, .14), 0 0 14px rgba(165, 123, 255, .5); }
 .far .pin[data-state="unlocked"] { box-shadow: 0 0 0 3px rgba(255, 138, 31, .18), 0 0 16px rgba(255, 138, 31, .7); }
 .pin-wrap.is-selected .pin { outline: 2px solid var(--fog); outline-offset: 4px; }
 .pin-wrap.is-next .pin::after {
-  content: ""; position: absolute; inset: -1.5px; border-radius: 50%;
-  border: 1.5px solid var(--uv); animation: ring 2.2s ease-out infinite;
+  content: ""; position: absolute; inset: -1.5px; border-radius: 4px;
+  border: 1.5px solid var(--uv); animation: tape-ring 2.2s ease-out infinite;
 }
+@keyframes tape-ring { from { transform: scale(1); opacity: .9; } to { transform: scale(2); opacity: 0; } }
 @keyframes ring { from { transform: scale(1); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
 
 /* Du */
@@ -180,11 +190,7 @@ a { color: inherit; }
 .focus h2 { font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
 .focus .sub { color: var(--dim); font-size: 13px; }
 
-.code {
-  flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
-  border: 1.5px solid var(--uv); color: var(--uv);
-  font-weight: 600; font-size: 12px;
-}
+.code { width: 46px; height: 30px; }
 [data-state="unlocked"] > .code, .code.open { border-color: var(--sodium); background: var(--sodium); color: var(--ink); }
 
 .tag { flex: none; padding: 3px 8px; font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; border: 1px solid currentColor; }
@@ -229,7 +235,7 @@ a { color: inherit; }
 }
 .track:hover { background: rgba(255, 255, 255, .03); }
 .track[aria-current="true"] { border-left-color: var(--fog); background: rgba(255, 255, 255, .05); }
-.track .code { width: 32px; height: 32px; font-size: 11px; }
+.track .code { width: 40px; height: 26px; }
 .t-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .t-title { font-weight: 600; overflow-wrap: anywhere; }
 .t-sub { font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }

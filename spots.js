@@ -18,8 +18,8 @@
 // Flytta:     ändra lat och lng (högerklicka i valfri karttjänst för koordinater).
 // Svårighet:  radius är hur nära man måste komma, i meter.
 //
-// code är spårets plats på listan: A1–A6 är innerstan, B1–B6 ligger längre ut.
-// En vecka får ha färre eller fler spår än tolv.
+// code är kassettens plats på listan: A1–A6 är innerstan, B1–B6 ligger längre ut.
+// En vecka får ha färre eller fler kassetter än tolv.
 
 window.WEEKS = [
   {
@@ -34,7 +34,7 @@ window.WEEKS = [
         lat: 55.60612,
         lng: 13.00062,
         radius: 60,
-        clue: 'Börja mitt i stan. Första spåret handlar om allt du har omkring dig, sjunget som det låter här.',
+        clue: 'Börja mitt i stan. Första låten handlar om allt du har omkring dig, sjunget som det låter här.',
         title: 'Malmö stad',
         artist: 'Familjen',
         spotify: 'https://open.spotify.com/track/6EH9tZqViFciwjnzcgqgTg',
@@ -188,7 +188,7 @@ window.WEEKS = [
         lat: 55.56935,
         lng: 12.89675,
         radius: 120,
-        clue: 'Sista spåret hör ihop med det du ser härifrån. Många kan de första tonerna utan att veta vad låten heter.',
+        clue: 'Sista låten hör ihop med det du ser härifrån. Många kan de första tonerna utan att veta vad låten heter.',
         title: 'Hollow Talk',
         artist: 'Choir of Young Believers',
         spotify: 'https://open.spotify.com/track/0tJ1h8PlEKcboDrd9nQs9C',

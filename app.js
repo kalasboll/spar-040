@@ -94,8 +94,8 @@
     test: false,
     pos: null,          // { lat, lng, acc }
     gps: 'off',         // off | search | on | denied | unavailable | insecure
-    selected: null,     // id på spåret i fokus
-    userPicked: false   // true när användaren själv valt spår, annars följer fokus närmaste låsta
+    selected: null,     // id på kassetten i fokus
+    userPicked: false   // true när användaren själv valt kassett, annars följer fokus närmaste låsta
   };
   // Fyll på låtuppgifterna för det som redan är upplåst (äldre sparningar har bara en tidpunkt).
   SPOTS.forEach((s) => {
@@ -145,9 +145,11 @@
   const COMPASS = ['norr', 'nordost', 'öster', 'sydost', 'söder', 'sydväst', 'väster', 'nordväst'];
   const compass = (deg) => COMPASS[Math.round(deg / 45) % 8];
 
+  // En kassett med veckans kod på etiketten. Används för nålarna på kartan och märkena i listan.
+  const tape = (code) => `<svg viewBox="0 0 44 28" aria-hidden="true"><rect x="4" y="2.5" width="36" height="12" rx="1.5"/><text x="22" y="9">${esc(code)}</text><rect x="13" y="17" width="18" height="6" rx="3"/><circle cx="17.5" cy="20" r="1.5"/><circle cx="26.5" cy="20" r="1.5"/><path d="M10 28 12 25H32L34 28"/></svg>`;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // ---------- Spårens läge ----------
+  // ---------- Kassetternas läge ----------
 
   const isUnlocked = (s) => !!state.unlocked[s.id];
   const byId = (id) => SPOTS.find((s) => s.id === id);
@@ -266,7 +268,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'pin';
-      btn.textContent = s.code;
+      btn.innerHTML = tape(s.code);
       btn.addEventListener('click', (e) => { e.stopPropagation(); pick(s.id); });
       wrap.appendChild(btn);
       new maplibregl.Marker({ element: wrap }).setLngLat([s.lng, s.lat]).addTo(map);
@@ -428,7 +430,7 @@
     $('unlockTitle').textContent = s.title;
     $('unlockArtist').textContent = s.artist;
     $('unlockNote').textContent = unlockedCount() === SPOTS.length
-      ? `${s.note} Det var sista spåret. ${ALL} är din.`
+      ? `${s.note} Det var sista kassetten. ${ALL} är din.`
       : s.note;
     $('unlockLink').href = s.spotify;
     if (el.menuDlg.open) el.menuDlg.close();
@@ -449,7 +451,7 @@
 
   function renderTally() {
     el.count.textContent = unlockedCount();
-    el.tallyRest.textContent = `/${SPOTS.length} spår · ${weekLabel(WEEK.start).toLowerCase()}`;
+    el.tallyRest.textContent = `/${SPOTS.length} kassetter · ${weekLabel(WEEK.start).toLowerCase()}`;
     if (el.segments.children.length !== SPOTS.length) {
       el.segments.innerHTML = SPOTS.map(() => '<i></i>').join('');
     }
@@ -500,12 +502,12 @@
 
     if (key !== focusKey) {
       focusKey = key;
-      const nextBtn = showNext ? '<button class="btn ghost small" type="button" data-action="next">Visa närmaste låsta spår</button>' : '';
+      const nextBtn = showNext ? '<button class="btn ghost small" type="button" data-action="next">Visa närmaste låsta kassett</button>' : '';
       if (open) {
         el.focus.innerHTML = `
           ${allDone ? `<p class="done-banner" style="margin:0">${ALL} är upplåst. Malmö är ditt.</p>` : ''}
           <div class="focus-head">
-            <span class="code open">${esc(s.code)}</span>
+            <span class="code open">${tape(s.code)}</span>
             <div><h2>${esc(s.title)}</h2><p class="sub">${esc(s.artist)}</p></div>
             <span class="tag open">Upplåst</span>
           </div>
@@ -517,7 +519,7 @@
         el.focus.innerHTML = `
           ${fresh ? '<p class="done-banner" style="margin:0">Ny vecka, ny lista. Det du låst upp tidigare ligger i samlingen i menyn.</p>' : ''}
           <div class="focus-head">
-            <span class="code">${esc(s.code)}</span>
+            <span class="code">${tape(s.code)}</span>
             <div><h2>${esc(s.place)}</h2><p class="sub">${esc(s.area)}</p></div>
             <span class="tag locked">Låst</span>
           </div>
@@ -565,7 +567,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'track';
-      btn.innerHTML = `<span class="code">${esc(s.code)}</span><span class="t-main"></span><span class="t-dist"></span>`;
+      btn.innerHTML = `<span class="code">${tape(s.code)}</span><span class="t-main"></span><span class="t-dist"></span>`;
       btn.addEventListener('click', () => pick(s.id));
       li.appendChild(btn);
       el.list.appendChild(li);
@@ -627,7 +629,7 @@
     el.collNext.hidden = !upcoming || PREVIEW;
     if (upcoming) {
       const day = parseDay(upcoming.start).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
-      el.collNext.textContent = `Nästa lista släpps ${day}. Då byts veckans spår ut, men det du hunnit låsa upp behåller du.`;
+      el.collNext.textContent = `Nästa lista släpps ${day}. Då byts veckans kassetter ut, men det du hunnit låsa upp behåller du.`;
     }
 
     el.collList.innerHTML = weeks.map((w) => {
@@ -635,7 +637,7 @@
       const tag = w.done ? '<span class="tag open">Klar</span>' : (w.current ? '<span class="tag locked">Pågår</span>' : '');
       const songs = w.songs.length
         ? `<ol>${w.songs.map((s) => `<li><a href="${esc(s.spotify)}" target="_blank" rel="noopener">${esc(s.title)}</a><span>${esc(s.artist)}</span></li>`).join('')}</ol>`
-        : '<p class="fineprint">Inga spår upplåsta än.</p>';
+        : '<p class="fineprint">Inga kassetter upplåsta än.</p>';
       return `<li><details${w.current ? ' open' : ''}>
         <summary><span class="coll-name">${esc(label)}</span>${tag}<span class="coll-count">${w.count}/${w.n || '?'}</span></summary>
         ${songs}
@@ -766,7 +768,7 @@
   buildList();
   wire();
   initMap();
-  $('introMeta').textContent = `Malmö · ${weekLabel(WEEK.start)} · ${SPOTS.length} spår`;
+  $('introMeta').textContent = `Malmö · ${weekLabel(WEEK.start)} · ${SPOTS.length} kassetter`;
   if (PREVIEW) {
     el.testToggle.disabled = true;
     el.testBanner.textContent = `Förhandsvisning ${weekLabel(WEEK.start).toLowerCase()}: tryck på kartan`;
