@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Spår 040</title>
-  <meta name="description" content="En låtskattjakt genom Malmö. Tolv platser, tolv spår. Gå dit för att låsa upp låten.">
+  <meta name="description" content="En låtskattjakt genom Malmö. Nya platser och spår varje vecka. Gå dit för att låsa upp låten.">
   <meta name="theme-color" content="#0a0b11">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="map" aria-label="Karta över Malmö med tolv platser"></div>
+  <div id="map" aria-label="Karta över Malmö med veckans platser"></div>
   <div class="grain" aria-hidden="true"></div>
 
   <header class="top">
@@ -41,7 +41,7 @@
 
   <section class="sheet" id="sheet" data-open="false" aria-label="Spår och platser">
     <button class="sheet-handle" id="sheetToggle" type="button" aria-expanded="false" aria-controls="trackList">
-      <span class="tally"><b id="count">0</b><span>/12 spår upplåsta</span></span>
+      <span class="tally"><b id="count">0</b><span id="tallyRest">/12 spår</span></span>
       <span class="segments" id="segments" aria-hidden="true"></span>
       <span class="chev" aria-hidden="true"></span>
     </button>
@@ -50,11 +50,11 @@
   </section>
 
   <dialog class="dlg intro" id="introDlg" aria-labelledby="introTitle">
-    <p class="eyebrow">Malmö · 12 platser · 12 spår</p>
+    <p class="eyebrow" id="introMeta">Malmö · 12 spår</p>
     <h1 id="introTitle"><span>SPÅR</span> <span class="hl">040</span></h1>
-    <p class="lede">Staden gömmer en spellista. Varje plats på kartan låser upp en låt, men bara om du tar dig dit.</p>
+    <p class="lede">Staden gömmer en spellista, och varje vecka en ny. Varje plats på kartan låser upp en låt, men bara om du tar dig dit.</p>
     <ol class="steps">
-      <li><span><b>Läs ledtråden.</b> Varje plats har en, låten är hemlig.</span></li>
+      <li><span><b>Läs ledtråden.</b> Den säger något om låten, men inte vilken.</span></li>
       <li><span><b>Gå dit.</b> Kartan visar hur långt du har kvar.</span></li>
       <li><span><b>Få din stämpel.</b> Låten låses upp med en länk till Spotify.</span></li>
     </ol>
@@ -97,13 +97,23 @@
       <input type="checkbox" id="testToggle">
     </label>
     <div class="menu-row">
-      <span><b>Börja om</b><small>Låser alla spår igen på den här enheten.</small></span>
+      <span><b>Börja om veckan</b><small>Låser veckans spår igen på den här enheten. Tidigare veckor ligger kvar i samlingen.</small></span>
       <button class="btn ghost small" id="resetBtn" type="button">Nollställ</button>
     </div>
+    <section class="collection" aria-labelledby="collTitle">
+      <h3 id="collTitle">Din samling</h3>
+      <div class="coll-stats">
+        <p><b id="collSongs">0</b><span>låtar</span></p>
+        <p><b id="collWeeks">0</b><span>veckor klara</span></p>
+      </div>
+      <p class="fineprint" id="collNote" hidden></p>
+      <p class="fineprint" id="collNext" hidden></p>
+      <ul class="coll-list" id="collList"></ul>
+    </section>
     <div class="about">
       <h3>Om jakten</h3>
-      <p>Tolv låtar med band till Malmö, utplacerade där de hör hemma. A-sidan går att promenera i innerstan. B-sidan tar dig längre ut, ta gärna cykeln.</p>
-      <p>Dina upplåsta spår sparas bara i den här webbläsaren. Sidan har ingen koppling till Spotify, länkarna öppnar låten där.</p>
+      <p>Varje vecka en ny lista låtar med band till Malmö, utplacerade där de hör hemma. A-sidan går att promenera i innerstan. B-sidan tar dig längre ut, ta gärna cykeln.</p>
+      <p>Dina upplåsta spår och din samling sparas bara i den här webbläsaren. Byter du telefon eller rensar webbläsaren börjar samlingen om. Sidan har ingen koppling till Spotify, länkarna öppnar låten där.</p>
       <p class="fineprint">Karta: OpenFreeMap, © OpenMapTiles, data från OpenStreetMap.</p>
     </div>
   </dialog>

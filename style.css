@@ -289,6 +289,23 @@ a { color: inherit; }
 .switch-row input:checked { border-color: var(--uv); }
 .switch-row input:checked::after { transform: translateX(20px); background: var(--uv); }
 .about { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--dim); }
+.collection { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.collection h3 { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--fog); }
+.coll-stats { display: flex; gap: 10px; }
+.coll-stats p { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); }
+.coll-stats b { font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.1; color: var(--sodium); font-variant-numeric: tabular-nums; }
+.coll-stats span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.coll-list { list-style: none; margin: 0; padding: 0; }
+.coll-list > li { border-top: 1px solid var(--line); }
+.coll-list summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-size: 13px; }
+.coll-name { font-weight: 600; }
+.coll-count { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; }
+.coll-list ol { list-style: none; margin: 0; padding: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.coll-list ol li { display: flex; flex-direction: column; gap: 1px; padding-left: 12px; border-left: 2px solid var(--sodium); font-size: 13px; }
+.coll-list ol a { color: var(--fog); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.coll-list ol a:hover, .coll-list ol a:focus-visible { text-decoration: underline; }
+.coll-list ol span { font-size: 12px; color: var(--dim); }
+.coll-list details > .fineprint { padding-bottom: 12px; }
 .about h3 { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--fog); }
 
 /* ---------- Bred skärm: bladet blir en panel ---------- */

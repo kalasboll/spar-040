@@ -1,8 +1,10 @@
 (() => {
   'use strict';
 
-  const SPOTS = window.SPOTS || [];
-  const STORE_KEY = 'spar040.v1';
+  const WEEKS = window.WEEKS || [];
+  const STORE_KEY = 'spar040.v2';
+  const OLD_STORE_KEY = 'spar040.v1'; // före veckorna: bara en lista upplåsningar
+  const OLD_WEEK_ID = '2026-v50';     // veckan de gamla upplåsningarna hör till
   const MAX_ACCURACY = 80; // meter. Sämre GPS än så låser inte upp något.
   const HOME_VIEW = { center: [12.992, 55.592], zoom: 11.4, pitch: 48, bearing: -12 };
 
@@ -14,32 +16,96 @@
     sheet: $('sheet'), sheetToggle: $('sheetToggle'), count: $('count'), segments: $('segments'),
     focus: $('focus'), list: $('trackList'), chip: $('gpsChip'), testBanner: $('testBanner'),
     introDlg: $('introDlg'), unlockDlg: $('unlockDlg'), menuDlg: $('menuDlg'),
-    testToggle: $('testToggle'), resetBtn: $('resetBtn')
+    testToggle: $('testToggle'), resetBtn: $('resetBtn'), tallyRest: $('tallyRest'),
+    collSongs: $('collSongs'), collWeeks: $('collWeeks'), collNote: $('collNote'),
+    collNext: $('collNext'), collList: $('collList')
   };
+
+  // ---------- Veckor ----------
+
+  function parseDay(str) {
+    const [y, m, d] = String(str).split('-').map(Number);
+    return new Date(y, m - 1, d); // lokal midnatt
+  }
+
+  function isoWeek(date) {
+    const t = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+    return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+  }
+
+  const weekLabel = (start) => `Vecka ${isoWeek(parseDay(start))}`;
+
+  // Den vecka som senast har startat. Har ingen startat än visas den första.
+  function activeWeek() {
+    const now = Date.now();
+    const begun = WEEKS.filter((w) => parseDay(w.start) <= now);
+    if (!begun.length) return WEEKS[0] || null;
+    return begun.reduce((a, b) => (parseDay(b.start) > parseDay(a.start) ? b : a));
+  }
+
+  // ?vecka=<id> förhandsvisar en annan vecka. Den körs alltid i testläge och sparar inget.
+  const liveWeek = activeWeek();
+  const wanted = new URLSearchParams(location.search).get('vecka');
+  const previewWeek = wanted ? WEEKS.find((w) => w.id === wanted) : null;
+  const PREVIEW = !!previewWeek && previewWeek !== liveWeek;
+  const WEEK = (PREVIEW ? previewWeek : liveWeek) || { id: 'ingen', start: '1970-01-01', spots: [] };
+  const SPOTS = WEEK.spots;
+  const ALL = SPOTS.length === 12 ? 'Hela tolvan' : 'Hela listan';
 
   // ---------- Sparat läge ----------
 
-  function load() {
-    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
+  // Sparas som { started, seen, weeks: { veckoid: { start, n, got: { platsid: { t, title, artist, spotify } } } } }.
+  // Låten sparas med upplåsningen så att samlingen överlever att en gammal vecka tas bort ur spots.js.
+
+  function read(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
   }
-  function save() {
-    if (state.test) return; // testläget sparar ingenting
+
+  function load() {
+    const now = read(STORE_KEY);
+    if (now && now.weeks) return now;
+    const old = read(OLD_STORE_KEY) || {};
+    const out = { started: !!old.started, weeks: {} };
+    const then = WEEKS.find((w) => w.id === OLD_WEEK_ID);
+    if (then && old.unlocked && Object.keys(old.unlocked).length) {
+      out.weeks[then.id] = { start: then.start, n: then.spots.length, got: old.unlocked };
+    }
+    return out;
+  }
+
+  const snap = (s, t) => ({ t, title: s.title, artist: s.artist, spotify: s.spotify });
+  const savedGot = () => ({ ...((store.weeks[WEEK.id] || {}).got || {}) });
+
+  // force skriver även i testläge, men då utan testets upplåsningar.
+  function save(force) {
+    if (state.test && !force) return;
+    if (!state.test) store.weeks[WEEK.id] = { start: WEEK.start, n: SPOTS.length, got: { ...state.unlocked } };
+    store.started = state.started;
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ unlocked: state.unlocked, started: state.started }));
+      localStorage.setItem(STORE_KEY, JSON.stringify(store));
     } catch (e) { /* privat läge eller fullt: jakten funkar ändå tills sidan stängs */ }
   }
 
-  const saved = load();
+  const store = load();
   const state = {
-    unlocked: saved.unlocked || {},
-    started: !!saved.started,
+    unlocked: savedGot(),
+    started: !!store.started,
     test: false,
     pos: null,          // { lat, lng, acc }
     gps: 'off',         // off | search | on | denied | unavailable | insecure
     selected: null,     // id på spåret i fokus
     userPicked: false   // true när användaren själv valt spår, annars följer fokus närmaste låsta
   };
-  let realUnlocked = null; // riktiga upplåsningar, undanlagda medan testläget är på
+  // Fyll på låtuppgifterna för det som redan är upplåst (äldre sparningar har bara en tidpunkt).
+  SPOTS.forEach((s) => {
+    const v = state.unlocked[s.id];
+    if (v) state.unlocked[s.id] = snap(s, typeof v === 'number' ? v : v.t);
+  });
+
+  // Första besöket en ny vecka: säg att listan är ny, annars ser 0 upplåsta ut som ett fel.
+  const newWeek = !PREVIEW && state.started && !!store.seen && store.seen !== WEEK.id;
+  if (!PREVIEW && store.seen !== WEEK.id) { store.seen = WEEK.id; save(); }
 
   // ---------- Geometri ----------
 
@@ -347,7 +413,7 @@
   const unlockQueue = [];
 
   function unlock(s) {
-    state.unlocked[s.id] = Date.now();
+    state.unlocked[s.id] = snap(s, Date.now());
     save();
     unlockQueue.push(s);
     renderZones();
@@ -362,7 +428,7 @@
     $('unlockTitle').textContent = s.title;
     $('unlockArtist').textContent = s.artist;
     $('unlockNote').textContent = unlockedCount() === SPOTS.length
-      ? `${s.note} Det var sista spåret. Hela tolvan är din.`
+      ? `${s.note} Det var sista spåret. ${ALL} är din.`
       : s.note;
     $('unlockLink').href = s.spotify;
     if (el.menuDlg.open) el.menuDlg.close();
@@ -383,6 +449,7 @@
 
   function renderTally() {
     el.count.textContent = unlockedCount();
+    el.tallyRest.textContent = `/${SPOTS.length} spår · ${weekLabel(WEEK.start).toLowerCase()}`;
     if (el.segments.children.length !== SPOTS.length) {
       el.segments.innerHTML = SPOTS.map(() => '<i></i>').join('');
     }
@@ -428,14 +495,15 @@
     const next = nearestLocked();
     const showNext = state.userPicked && next && next.id !== s.id;
     const allDone = unlockedCount() === SPOTS.length;
-    const key = [s.id, open, hint ? hint.key : '', !!state.pos, showNext, allDone].join('|');
+    const fresh = newWeek && !state.test && unlockedCount() === 0;
+    const key = [s.id, open, hint ? hint.key : '', !!state.pos, showNext, allDone, fresh].join('|');
 
     if (key !== focusKey) {
       focusKey = key;
       const nextBtn = showNext ? '<button class="btn ghost small" type="button" data-action="next">Visa närmaste låsta spår</button>' : '';
       if (open) {
         el.focus.innerHTML = `
-          ${allDone ? '<p class="done-banner" style="margin:0">Hela tolvan är upplåst. Malmö är ditt.</p>' : ''}
+          ${allDone ? `<p class="done-banner" style="margin:0">${ALL} är upplåst. Malmö är ditt.</p>` : ''}
           <div class="focus-head">
             <span class="code open">${esc(s.code)}</span>
             <div><h2>${esc(s.title)}</h2><p class="sub">${esc(s.artist)}</p></div>
@@ -447,6 +515,7 @@
           ${nextBtn}`;
       } else {
         el.focus.innerHTML = `
+          ${fresh ? '<p class="done-banner" style="margin:0">Ny vecka, ny lista. Det du låst upp tidigare ligger i samlingen i menyn.</p>' : ''}
           <div class="focus-head">
             <span class="code">${esc(s.code)}</span>
             <div><h2>${esc(s.place)}</h2><p class="sub">${esc(s.area)}</p></div>
@@ -521,6 +590,59 @@
     });
   }
 
+  // ---------- Samling ----------
+
+  // En rad per vecka som har något upplåst, plus veckan som pågår. Nyast först.
+  function collection() {
+    const ids = new Set(Object.keys(store.weeks));
+    ids.add(WEEK.id);
+    return [...ids].map((id) => {
+      const current = id === WEEK.id;
+      const def = WEEKS.find((w) => w.id === id);
+      const rec = store.weeks[id] || {};
+      const got = current ? state.unlocked : (rec.got || {});
+      // Finns veckan kvar i spots.js gäller den, annars det som sparades vid upplåsningen.
+      const songs = def
+        ? def.spots.filter((s) => got[s.id])
+        : Object.values(got).filter((v) => v && v.title);
+      const count = def ? songs.length : Object.keys(got).length;
+      const n = def ? def.spots.length : (rec.n || 0);
+      return { id, current, start: def ? def.start : (rec.start || ''), songs, count, n, done: n > 0 && count >= n };
+    }).filter((w) => w.current || w.count > 0)
+      .sort((a, b) => (a.start < b.start ? 1 : a.start > b.start ? -1 : 0));
+  }
+
+  function renderCollection() {
+    const weeks = collection();
+    el.collSongs.textContent = weeks.reduce((sum, w) => sum + w.count, 0);
+    el.collWeeks.textContent = weeks.filter((w) => w.done).length;
+
+    el.collNote.hidden = !state.test;
+    el.collNote.textContent = PREVIEW
+      ? 'Förhandsvisning: det du låser upp här räknas bara tills sidan stängs.'
+      : 'Testläge: det du låser upp nu räknas bara tills du stänger av det.';
+
+    const upcoming = WEEKS.filter((w) => parseDay(w.start) > Date.now())
+      .sort((a, b) => parseDay(a.start) - parseDay(b.start))[0];
+    el.collNext.hidden = !upcoming || PREVIEW;
+    if (upcoming) {
+      const day = parseDay(upcoming.start).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+      el.collNext.textContent = `Nästa lista släpps ${day}. Då byts veckans spår ut, men det du hunnit låsa upp behåller du.`;
+    }
+
+    el.collList.innerHTML = weeks.map((w) => {
+      const label = w.start ? `${weekLabel(w.start)} · ${parseDay(w.start).getFullYear()}` : 'Äldre vecka';
+      const tag = w.done ? '<span class="tag open">Klar</span>' : (w.current ? '<span class="tag locked">Pågår</span>' : '');
+      const songs = w.songs.length
+        ? `<ol>${w.songs.map((s) => `<li><a href="${esc(s.spotify)}" target="_blank" rel="noopener">${esc(s.title)}</a><span>${esc(s.artist)}</span></li>`).join('')}</ol>`
+        : '<p class="fineprint">Inga spår upplåsta än.</p>';
+      return `<li><details${w.current ? ' open' : ''}>
+        <summary><span class="coll-name">${esc(label)}</span>${tag}<span class="coll-count">${w.count}/${w.n || '?'}</span></summary>
+        ${songs}
+      </details></li>`;
+    }).join('');
+  }
+
   // ---------- Val och knappar ----------
 
   function pick(id) {
@@ -540,15 +662,13 @@
 
   function setTest(on) {
     if (state.test === on) return;
+    if (!on && PREVIEW) { el.testToggle.checked = true; return; } // förhandsvisning lämnar aldrig testläget
     if (on) {
       stopGps();
-      realUnlocked = state.unlocked;
-      state.unlocked = { ...realUnlocked };
-      state.test = true;
+      state.test = true; // härifrån sparas inget, det sparade ligger orört i store
     } else {
       state.test = false;
-      state.unlocked = realUnlocked || {};
-      realUnlocked = null;
+      state.unlocked = savedGot();
       unlockQueue.length = 0;
     }
     state.pos = null;
@@ -587,7 +707,7 @@
     });
     $('fitBtn').addEventListener('click', () => fitAll(true));
 
-    $('menuBtn').addEventListener('click', () => el.menuDlg.showModal());
+    $('menuBtn').addEventListener('click', () => { renderCollection(); el.menuDlg.showModal(); });
     $('menuClose').addEventListener('click', () => el.menuDlg.close());
     el.testToggle.addEventListener('change', () => {
       setTest(el.testToggle.checked);
@@ -603,10 +723,8 @@
         return;
       }
       state.unlocked = {};
-      if (state.test) realUnlocked = {};
       state.userPicked = false;
-      const wasTest = state.test;
-      state.test = false; save(); state.test = wasTest;
+      if (!PREVIEW) { delete store.weeks[WEEK.id]; save(true); } // förhandsvisning rör aldrig det sparade
       renderZones();
       render();
       el.menuDlg.close();
@@ -648,7 +766,20 @@
   buildList();
   wire();
   initMap();
-  render();
-  if (state.started) startGps();
-  else el.introDlg.showModal();
+  $('introMeta').textContent = `Malmö · ${weekLabel(WEEK.start)} · ${SPOTS.length} spår`;
+  if (PREVIEW) {
+    el.testToggle.disabled = true;
+    el.testBanner.textContent = `Förhandsvisning ${weekLabel(WEEK.start).toLowerCase()}: tryck på kartan`;
+    setTest(true);
+  } else {
+    render();
+    if (state.started) startGps();
+    else el.introDlg.showModal();
+  }
+
+  // En flik som legat öppen över veckoskiftet ska inte fortsätta på förra veckans lista.
+  document.addEventListener('visibilitychange', () => {
+    const now = activeWeek();
+    if (!document.hidden && !PREVIEW && now && now.id !== WEEK.id) location.reload();
+  });
 })();
