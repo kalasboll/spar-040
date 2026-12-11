@@ -20,6 +20,8 @@
 //
 // code är kassettens plats på listan: A1–A6 är innerstan, B1–B6 ligger längre ut.
 // En vecka får ha färre eller fler kassetter än tolv.
+//
+// Publicera: höj versionsnumret (?v=) i index.html, annars kan telefoner visa den gamla listan en stund.
 
 window.WEEKS = [
   {
