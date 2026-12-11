@@ -147,7 +147,16 @@
   const compass = (deg) => COMPASS[Math.round(deg / 45) % 8];
 
   // En kassett med veckans kod på etiketten. Används för nålarna på kartan och märkena i listan.
-  const tape = (code) => `<svg viewBox="0 0 44 28" aria-hidden="true"><rect x="4" y="2.5" width="36" height="12" rx="1.5"/><text x="22" y="9">${esc(code)}</text><rect x="13" y="17" width="18" height="6" rx="3"/><circle cx="17.5" cy="20" r="1.5"/><circle cx="26.5" cy="20" r="1.5"/><path d="M10 28 12 25H32L34 28"/></svg>`;
+  const tape = (code) => '<svg viewBox="0 0 54 34" aria-hidden="true">'
+    + '<rect class="tp-body" x=".75" y=".75" width="52.5" height="32.5" rx="3.5"/>'
+    + '<rect class="tp-label" x="4" y="3.5" width="46" height="20" rx="1.5"/>'
+    + '<rect class="tp-win" x="7.5" y="6.75" width="39" height="13.5" rx="6.75"/>'
+    + '<circle class="tp-reel" cx="14.25" cy="13.5" r="3.7"/><circle class="tp-hub" cx="14.25" cy="13.5" r="1.3"/>'
+    + '<circle class="tp-reel" cx="39.75" cy="13.5" r="3.7"/><circle class="tp-hub" cx="39.75" cy="13.5" r="1.3"/>'
+    + `<text x="27" y="13.7">${esc(code)}</text>`
+    + '<path class="tp-base" d="M12.5 33 15 26.6H39L41.5 33"/>'
+    + '<circle class="tp-screw" cx="20.5" cy="29.8" r="1"/><circle class="tp-screw" cx="33.5" cy="29.8" r="1"/>'
+    + '</svg>';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- Kassetternas läge ----------
@@ -263,13 +272,14 @@
     map.on('zoom', syncZoom);
     syncZoom();
 
-    SPOTS.forEach((s) => {
+    SPOTS.forEach((s, i) => {
       const wrap = document.createElement('div');
       wrap.className = 'pin-wrap';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'pin';
       btn.innerHTML = tape(s.code);
+      btn.style.setProperty('--tilt', `${((i * 37) % 13) - 6}deg`); // lite huller om buller, som slängda kassetter
       btn.addEventListener('click', (e) => { e.stopPropagation(); pick(s.id); });
       wrap.appendChild(btn);
       new maplibregl.Marker({ element: wrap }).setLngLat([s.lng, s.lat]).addTo(map);
