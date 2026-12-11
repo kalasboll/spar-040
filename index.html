@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Spår 040</title>
+  <meta name="description" content="En låtskattjakt genom Malmö. Tolv platser, tolv spår. Gå dit för att låsa upp låten.">
+  <meta name="theme-color" content="#0a0b11">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Unbounded:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map" aria-label="Karta över Malmö med tolv platser"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand" aria-label="Spår 040">
+      <span class="brand-word">SPÅR</span><span class="brand-num">040</span>
+    </div>
+    <div class="top-actions">
+      <span class="chip" id="gpsChip" data-level="off">GPS av</span>
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Öppna menyn">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="test-banner" id="testBanner" hidden>Testläge: tryck på kartan för att ställa dig där</div>
+
+  <div class="map-tools">
+    <button class="icon-btn" id="locateBtn" type="button" aria-label="Centrera kartan på mig">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+    <button class="icon-btn" id="fitBtn" type="button" aria-label="Visa alla platser">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+    </button>
+  </div>
+
+  <section class="sheet" id="sheet" data-open="false" aria-label="Spår och platser">
+    <button class="sheet-handle" id="sheetToggle" type="button" aria-expanded="false" aria-controls="trackList">
+      <span class="tally"><b id="count">0</b><span>/12 spår upplåsta</span></span>
+      <span class="segments" id="segments" aria-hidden="true"></span>
+      <span class="chev" aria-hidden="true"></span>
+    </button>
+    <article class="focus" id="focus" aria-live="polite"></article>
+    <ol class="tracks" id="trackList"></ol>
+  </section>
+
+  <dialog class="dlg intro" id="introDlg" aria-labelledby="introTitle">
+    <p class="eyebrow">Malmö · 12 platser · 12 spår</p>
+    <h1 id="introTitle"><span>SPÅR</span> <span class="hl">040</span></h1>
+    <p class="lede">Staden gömmer en spellista. Varje plats på kartan låser upp en låt, men bara om du tar dig dit.</p>
+    <ol class="steps">
+      <li><span><b>Läs ledtråden.</b> Varje plats har en, låten är hemlig.</span></li>
+      <li><span><b>Gå dit.</b> Kartan visar hur långt du har kvar.</span></li>
+      <li><span><b>Få din stämpel.</b> Låten låses upp med en länk till Spotify.</span></li>
+    </ol>
+    <div class="dlg-actions">
+      <button class="btn primary" id="startBtn" type="button">Starta jakten</button>
+      <button class="btn ghost" id="tryBtn" type="button">Testa utan GPS</button>
+    </div>
+    <p class="fineprint">Sidan frågar efter din position. Den stannar i din telefon och skickas ingenstans.</p>
+  </dialog>
+
+  <dialog class="dlg unlock" id="unlockDlg" aria-labelledby="unlockTitle">
+    <div class="stamp" aria-hidden="true">
+      <svg viewBox="0 0 200 200">
+        <defs><path id="stampArc" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs>
+        <circle cx="100" cy="100" r="94" fill="none" stroke="currentColor" stroke-width="5"/>
+        <circle cx="100" cy="100" r="56" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text class="stamp-ring"><textPath href="#stampArc" startOffset="0" textLength="452" lengthAdjust="spacing">UPPLÅST · SPÅR 040 · MALMÖ · UPPLÅST · SPÅR 040 · MALMÖ ·</textPath></text>
+        <text class="stamp-code" id="unlockCode" x="100" y="118" text-anchor="middle">A1</text>
+      </svg>
+    </div>
+    <p class="eyebrow" id="unlockPlace">Stortorget</p>
+    <h2 id="unlockTitle">Låtens namn</h2>
+    <p class="artist" id="unlockArtist">Artist</p>
+    <p class="note" id="unlockNote"></p>
+    <div class="dlg-actions">
+      <a class="btn primary" id="unlockLink" href="#" target="_blank" rel="noopener">Öppna i Spotify <span aria-hidden="true">↗</span></a>
+      <button class="btn ghost" id="unlockClose" type="button">Fortsätt jakten</button>
+    </div>
+  </dialog>
+
+  <dialog class="dlg menu" id="menuDlg" aria-labelledby="menuTitle">
+    <div class="dlg-head">
+      <h2 id="menuTitle">Meny</h2>
+      <button class="icon-btn" id="menuClose" type="button" aria-label="Stäng menyn">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+    </div>
+    <label class="switch-row" for="testToggle">
+      <span><b>Testläge</b><small>Stäng av GPS och tryck på kartan för att flytta dig. Bra för att prova hemifrån.</small></span>
+      <input type="checkbox" id="testToggle">
+    </label>
+    <div class="menu-row">
+      <span><b>Börja om</b><small>Låser alla spår igen på den här enheten.</small></span>
+      <button class="btn ghost small" id="resetBtn" type="button">Nollställ</button>
+    </div>
+    <div class="about">
+      <h3>Om jakten</h3>
+      <p>Tolv låtar med band till Malmö, utplacerade där de hör hemma. A-sidan går att promenera i innerstan. B-sidan tar dig längre ut, ta gärna cykeln.</p>
+      <p>Dina upplåsta spår sparas bara i den här webbläsaren. Sidan har ingen koppling till Spotify, länkarna öppnar låten där.</p>
+      <p class="fineprint">Karta: OpenFreeMap, © OpenMapTiles, data från OpenStreetMap.</p>
+    </div>
+  </dialog>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="spots.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
