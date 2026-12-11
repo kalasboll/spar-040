@@ -2,6 +2,7 @@
   'use strict';
 
   const WEEKS = window.WEEKS || [];
+  // Nycklarna har kvar spelets gamla namn (Spår 040) så att sparade upplåsningar följer med.
   const STORE_KEY = 'spar040.v2';
   const OLD_STORE_KEY = 'spar040.v1'; // före veckorna: bara en lista upplåsningar
   const OLD_WEEK_ID = '2026-v50';     // veckan de gamla upplåsningarna hör till
