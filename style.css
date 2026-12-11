@@ -120,6 +120,18 @@ a { color: inherit; }
 .top > * { pointer-events: auto; }
 
 .logo { display: block; height: auto; aspect-ratio: 301 / 64; overflow: visible; }
+/* Nålen lever: ringen snurrar sakta som en spole och ett eko går ut från mitten. */
+.logo-pin, .logo-dot { fill: var(--sodium); }
+.logo-arc {
+  fill: none; stroke: var(--sodium); stroke-width: 4.7; stroke-linecap: round;
+  transform-origin: 32px 29px; animation: logo-spin 7s linear infinite;
+}
+.logo-echo {
+  fill: none; stroke: var(--sodium); stroke-width: 1.5; vector-effect: non-scaling-stroke;
+  transform-origin: 32px 29px; opacity: 0; animation: logo-echo 2.8s ease-out infinite;
+}
+@keyframes logo-spin { to { transform: rotate(360deg); } }
+@keyframes logo-echo { from { transform: scale(1); opacity: .9; } 70% { opacity: .25; } to { transform: scale(5.3); opacity: 0; } }
 .brand { display: flex; }
 .brand .logo { width: 128px; }
 
