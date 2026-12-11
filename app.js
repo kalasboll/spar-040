@@ -727,7 +727,96 @@
     if (!on && state.started) startGps();
   }
 
+  // ---------- Svep på bladet ----------
+
+  // På smal skärm går bladet att dra upp och ner i handtaget och i kortet under det.
+  // Listan följer fingret och fälls sedan ut eller ihop beroende på hur långt man drog.
+  function wireSheetDrag() {
+    const SLOP = 8;     // px innan rörelsen räknas som ett drag och inte ett tryck
+    const COMMIT = 48;  // px man måste dra för att bladet ska byta läge
+    const FLICK = 0.45; // px per ms: ett snabbt svep räcker även om det är kort
+    let drag = null;    // { id, target, y, t, wasOpen, full, h, live }
+    let swallowClick = false;
+    let settle = null;
+    const TRACK = ['pointermove', 'pointerup', 'pointercancel'];
+
+    function begin() {
+      const wasOpen = el.sheet.dataset.open === 'true';
+      let full = el.list.offsetHeight;
+      el.sheet.dataset.drag = 'true';
+      el.list.style.height = `${wasOpen ? full : 0}px`;
+      if (!wasOpen) {
+        // Så hög listan blir när bladet är öppet: innehållet, men högst bladets maxhöjd (82 %).
+        const room = document.documentElement.clientHeight * 0.82 - el.sheet.offsetHeight;
+        full = Math.max(0, Math.min(el.list.scrollHeight, room));
+      }
+      Object.assign(drag, { wasOpen, full, h: wasOpen ? full : 0, live: true });
+      try { drag.target.setPointerCapture(drag.id); } catch (e) { /* pekaren kan redan vara släppt */ }
+    }
+
+    function finish(open) {
+      const done = () => {
+        if (!settle) return;
+        clearTimeout(settle.timer);
+        settle = null;
+        el.list.style.height = '';
+        el.list.style.transition = '';
+        delete el.sheet.dataset.drag;
+        setSheet(open);
+      };
+      settle = { timer: setTimeout(done, 240) };
+      if (reduceMotion) return done();
+      el.list.style.transition = 'height .18s ease-out';
+      el.list.style.height = `${open ? drag.full : 0}px`;
+      el.list.addEventListener('transitionend', done, { once: true });
+    }
+
+    function down(e) {
+      if (wide.matches || drag || settle || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      drag = { id: e.pointerId, target: e.currentTarget, y: e.clientY, t: e.timeStamp, live: false };
+      // Lyssna på hela fönstret: en mus lämnar det smala handtaget långt innan draget är klart.
+      TRACK.forEach((type) => window.addEventListener(type, type === 'pointermove' ? move : up));
+    }
+
+    function move(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dy = drag.y - e.clientY; // uppåt är plus
+      if (!drag.live) {
+        if (Math.abs(dy) < SLOP) return;
+        begin();
+      }
+      drag.h = Math.max(0, Math.min(drag.full, (drag.wasOpen ? drag.full : 0) + dy));
+      el.list.style.height = `${drag.h}px`;
+    }
+
+    function up(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.live) {
+        const dy = drag.y - e.clientY;
+        const speed = dy / Math.max(1, e.timeStamp - drag.t);
+        const moved = drag.wasOpen ? drag.full - drag.h : drag.h;
+        const flicked = Math.abs(speed) > FLICK && (speed > 0) !== drag.wasOpen;
+        const flip = e.type === 'pointerup' && (moved > Math.min(COMMIT, drag.full / 2) || flicked);
+        finish(flip ? !drag.wasOpen : drag.wasOpen);
+        // Släppet räknas annars som ett tryck på handtaget eller en knapp i kortet.
+        swallowClick = true;
+        setTimeout(() => { swallowClick = false; }, 300);
+      }
+      drag = null;
+      TRACK.forEach((type) => window.removeEventListener(type, type === 'pointermove' ? move : up));
+    }
+
+    [el.sheetToggle, el.focus].forEach((node) => node.addEventListener('pointerdown', down));
+    el.sheet.addEventListener('click', (e) => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+  }
+
   function wire() {
+    wireSheetDrag();
     el.sheetToggle.addEventListener('click', () => {
       if (wide.matches) return;
       setSheet(el.sheet.dataset.open !== 'true');

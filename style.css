@@ -345,6 +345,18 @@ a { color: inherit; }
 .coll-list details > .fineprint { padding-bottom: 12px; }
 .about h3 { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--fog); }
 
+/* ---------- Smal skärm: bladet går att dra upp och ner ---------- */
+
+@media (max-width: 899px) {
+  /* Utan touch-action tar webbläsaren över rörelsen och svepet avbryts. */
+  .sheet-handle, .focus { touch-action: none; }
+  .sheet-handle { position: relative; }
+  .sheet-handle::before { content: ""; position: absolute; top: 4px; left: 50%; width: 36px; height: 3px; margin-left: -18px; background: var(--line); }
+  /* Medan man drar visas listan med den höjd fingret ger den. */
+  .sheet[data-drag] { user-select: none; -webkit-user-select: none; }
+  .sheet[data-drag] .tracks { display: block; flex: none; overflow: hidden; }
+}
+
 /* ---------- Bred skärm: bladet blir en panel ---------- */
 
 @media (min-width: 900px) {
