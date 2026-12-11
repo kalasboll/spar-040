@@ -63,36 +63,36 @@ a { color: inherit; }
 
 /* Kassetter: nålarna på kartan och märkena i listan. Själva kassetten ritas av tape() i app.js. */
 .pin, .code {
-  /* Låst: mörk kassett med lila spolar. Upplåst: orange kassett med ljus etikett. */
-  --tp-body: #1b1630; --tp-edge: var(--uv); --tp-label: rgba(165, 123, 255, .3); --tp-reel: var(--uv); --tp-detail: var(--uv);
+  /* Mixtape: svart kassett med handskriven etikett. Låst: lila etikett. Upplåst: ljus etikett med orange rand. */
+  --tp-edge: #4a4060; --tp-label: #5d4f86; --tp-stripe: var(--uv); --tp-pen: #e3d9ff; --tp-reel: #cbbcff;
   position: relative; flex: none; display: block; padding: 0; border: 0; background: none;
 }
 .pin[data-state="unlocked"], [data-state="unlocked"] > .code, .code.open {
-  --tp-body: var(--sodium); --tp-edge: var(--sodium); --tp-label: var(--fog); --tp-reel: var(--sodium); --tp-detail: var(--ink);
+  --tp-edge: #5a4a3a; --tp-label: var(--fog); --tp-stripe: var(--sodium); --tp-pen: #1a1720; --tp-reel: var(--fog);
 }
 .pin svg, .code svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.tp-body { fill: var(--tp-body); stroke: var(--tp-edge); stroke-width: 1.5; }
+.tp-body { fill: #17141f; stroke: var(--tp-edge); stroke-width: 1.2; }
 .tp-label { fill: var(--tp-label); }
-.tp-win { fill: var(--ink); }
-.tp-reel { fill: none; stroke: var(--tp-reel); stroke-width: 1.3; }
+.tp-stripe { fill: var(--tp-stripe); }
+.tp-win { fill: #07080c; }
+.tp-reel { fill: none; stroke: var(--tp-reel); stroke-width: 1.1; }
 .tp-hub { fill: var(--tp-reel); }
-.tp-base { fill: none; stroke: var(--tp-detail); stroke-width: 1.2; }
-.tp-screw { fill: var(--tp-detail); }
+.tp-base { fill: #211d2c; stroke: var(--tp-edge); stroke-width: 1; }
+.tp-screw { fill: var(--tp-edge); }
 .pin text, .code text {
-  fill: var(--tp-reel);
-  font: 700 11.5px var(--font-body); letter-spacing: -.02em; text-anchor: middle; dominant-baseline: central;
+  fill: var(--tp-pen);
+  font: 400 12.5px 'Permanent Marker', 'Comic Sans MS', cursive; text-anchor: middle; dominant-baseline: central;
 }
 
 /* Nålar */
 .pin-wrap { z-index: 1; }
 .pin-wrap.is-selected, .pin-wrap.is-next { z-index: 3; }
 .pin {
-  width: 54px; height: 34px; border-radius: 4px;
-  transform: rotate(var(--tilt, 0deg));
-  filter: drop-shadow(0 0 9px rgba(165, 123, 255, .55));
+  width: 56px; height: 36px; border-radius: 4px;
+  filter: drop-shadow(0 0 7px rgba(165, 123, 255, .45));
 }
-.pin[data-state="unlocked"] { filter: drop-shadow(0 0 10px rgba(255, 138, 31, .7)); }
-.far .pin { width: 40px; height: 25px; }
+.pin[data-state="unlocked"] { filter: drop-shadow(0 0 9px rgba(255, 138, 31, .6)); }
+.far .pin { width: 43px; height: 27px; }
 .pin-wrap.is-selected .pin { outline: 2px solid var(--fog); outline-offset: 4px; }
 .pin-wrap.is-next .pin::after {
   content: ""; position: absolute; inset: -1.5px; border-radius: 4px;
@@ -208,7 +208,7 @@ a { color: inherit; }
 .focus h2 { font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
 .focus .sub { color: var(--dim); font-size: 13px; }
 
-.code { width: 46px; height: 29px; }
+.code { width: 48px; height: 30px; }
 
 .tag { flex: none; padding: 3px 8px; font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; border: 1px solid currentColor; }
 .tag.locked { color: var(--uv); }
@@ -252,7 +252,7 @@ a { color: inherit; }
 }
 .track:hover { background: rgba(255, 255, 255, .03); }
 .track[aria-current="true"] { border-left-color: var(--fog); background: rgba(255, 255, 255, .05); }
-.track .code { width: 40px; height: 25px; }
+.track .code { width: 43px; height: 27px; }
 .t-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .t-title { font-weight: 600; overflow-wrap: anywhere; }
 .t-sub { font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }
