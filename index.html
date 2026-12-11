@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Unbounded:wght@500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <!-- ?v= tvingar webbläsaren att hämta nya filer. Höj numret när style.css, spots.js eller app.js ändras. -->
-  <link rel="stylesheet" href="style.css?v=20261211-3">
+  <link rel="stylesheet" href="style.css?v=20261211-4">
 </head>
 <body>
   <!-- Ordet i logotypen. Nålen ritas för sig i varje logotyp så att den kan animeras. -->
@@ -27,6 +27,9 @@
     <div class="brand"><svg class="logo" viewBox="0 0 301 64" role="img" aria-label="Efterklang"><path class="logo-pin" fill-rule="evenodd" d="M32 4C18.19 4 7 15.19 7 29C7 41.26 15.2 49.51 29.45 61.04C31 62.3 33 62.3 34.55 61.04C48.8 49.51 57 41.26 57 29C57 15.19 45.81 4 32 4ZM32 9.5A19.5 19.5 0 1 1 32 48.5A19.5 19.5 0 1 1 32 9.5Z"/><circle class="logo-echo" cx="32" cy="29" r="3.6"/><path class="logo-arc" d="M43.66 24.48A12.5 12.5 0 1 1 30.69 16.57"/><circle class="logo-dot" cx="32" cy="29" r="3.6"/><use href="#logo-word"/></svg></div>
     <div class="top-actions">
       <span class="chip" id="gpsChip" data-level="off">GPS av</span>
+      <button class="icon-btn" id="letterBtn" type="button" aria-label="Läs veckans brev" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"/></svg>
+      </button>
       <button class="icon-btn" id="menuBtn" type="button" aria-label="Öppna menyn">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
       </button>
@@ -68,6 +71,22 @@
       <button class="btn ghost" id="tryBtn" type="button">Testa utan GPS</button>
     </div>
     <p class="fineprint">Sidan frågar efter din position. Den stannar i din telefon och skickas ingenstans.</p>
+  </dialog>
+
+  <!-- Veckans brev. Fylls i från letter i spots.js och visas första gången veckan öppnas. -->
+  <dialog class="dlg letter" id="letterDlg" aria-labelledby="letterGreeting">
+    <p class="eyebrow" id="letterMeta">Veckans brev</p>
+    <article class="paper">
+      <p class="paper-date" id="letterDate"></p>
+      <h2 id="letterGreeting"></h2>
+      <p id="letterBody"></p>
+      <p class="paper-sign" id="letterSign"></p>
+      <p id="letterPs" hidden></p>
+    </article>
+    <p class="fineprint">Brevet fortsätter på kartan. Varje kassett är en plats ur det, och ledtråden berättar vad som hände där.</p>
+    <div class="dlg-actions">
+      <button class="btn primary" id="letterClose" type="button">Börja leta</button>
+    </div>
   </dialog>
 
   <dialog class="dlg unlock" id="unlockDlg" aria-labelledby="unlockTitle">
@@ -124,7 +143,7 @@
   </dialog>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="spots.js?v=20261211-3"></script>
-  <script src="app.js?v=20261211-3"></script>
+  <script src="spots.js?v=20261211-4"></script>
+  <script src="app.js?v=20261211-4"></script>
 </body>
 </html>

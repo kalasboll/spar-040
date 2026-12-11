@@ -16,7 +16,7 @@
   const el = {
     sheet: $('sheet'), sheetToggle: $('sheetToggle'), count: $('count'), segments: $('segments'),
     focus: $('focus'), list: $('trackList'), chip: $('gpsChip'), testBanner: $('testBanner'),
-    introDlg: $('introDlg'), unlockDlg: $('unlockDlg'), menuDlg: $('menuDlg'),
+    introDlg: $('introDlg'), unlockDlg: $('unlockDlg'), menuDlg: $('menuDlg'), letterDlg: $('letterDlg'),
     testToggle: $('testToggle'), resetBtn: $('resetBtn'), tallyRest: $('tallyRest'),
     collSongs: $('collSongs'), collWeeks: $('collWeeks'), collNote: $('collNote'),
     collNext: $('collNext'), collList: $('collList')
@@ -56,7 +56,7 @@
 
   // ---------- Sparat läge ----------
 
-  // Sparas som { started, seen, weeks: { veckoid: { start, n, got: { platsid: { t, title, artist, spotify } } } } }.
+  // Sparas som { started, seen, letter, weeks: { veckoid: { start, n, got: { platsid: { t, title, artist, spotify } } } } }.
   // Låten sparas med upplåsningen så att samlingen överlever att en gammal vecka tas bort ur spots.js.
 
   function read(key) {
@@ -107,6 +107,36 @@
   // Första besöket en ny vecka: säg att listan är ny, annars ser 0 upplåsta ut som ett fel.
   const newWeek = !PREVIEW && state.started && !!store.seen && store.seen !== WEEK.id;
   if (!PREVIEW && store.seen !== WEEK.id) { store.seen = WEEK.id; save(); }
+
+  // ---------- Veckans brev ----------
+
+  // store.letter är den vecka vars brev senast lästes. Brevet visas av sig självt en gång per vecka
+  // och går sedan att öppna igen från kuvertet uppe till höger. Förhandsvisning sparar inget.
+  const LETTER = WEEK.letter || null;
+  let letterUnread = !!LETTER && (PREVIEW || store.letter !== WEEK.id);
+
+  function openLetter() {
+    if (!LETTER || el.letterDlg.open) return;
+    $('letterMeta').textContent = `Veckans brev · ${weekLabel(WEEK.start).toLowerCase()}`;
+    $('letterDate').textContent = LETTER.dateline || '';
+    $('letterGreeting').textContent = LETTER.greeting || '';
+    $('letterBody').textContent = LETTER.body || '';
+    $('letterSign').textContent = LETTER.sign || '';
+    $('letterPs').textContent = LETTER.ps ? `P.S. ${LETTER.ps}` : '';
+    $('letterPs').hidden = !LETTER.ps;
+    $('letterClose').textContent = letterUnread ? 'Börja leta' : 'Stäng brevet';
+    if (el.menuDlg.open) el.menuDlg.close();
+    el.letterDlg.showModal();
+    el.letterDlg.scrollTop = 0;
+  }
+
+  function closedLetter() {
+    if (letterUnread) {
+      letterUnread = false;
+      if (!PREVIEW) { store.letter = WEEK.id; save(true); }
+    }
+    showNextUnlock(); // en kassett som låstes upp medan brevet var öppet har väntat
+  }
 
   // ---------- Geometri ----------
 
@@ -435,7 +465,7 @@
   }
 
   function showNextUnlock() {
-    if (el.unlockDlg.open || !unlockQueue.length) return;
+    if (el.unlockDlg.open || el.letterDlg.open || !unlockQueue.length) return;
     const s = unlockQueue.shift();
     $('unlockCode').textContent = s.code;
     $('unlockPlace').textContent = `${s.place} · ${s.area}`;
@@ -572,7 +602,8 @@
       if (i === 0 || s.code[0] !== SPOTS[i - 1].code[0]) {
         const head = document.createElement('li');
         head.className = 'side';
-        head.textContent = s.code[0] === 'A' ? 'Sida A · Innerstan' : 'Sida B · Längre ut';
+        // Brevveckor ligger samlade i ett område, så där säger sidan inget om avstånd.
+        head.textContent = LETTER ? `Sida ${s.code[0]}` : (s.code[0] === 'A' ? 'Sida A · Innerstan' : 'Sida B · Längre ut');
         el.list.appendChild(head);
       }
       const li = document.createElement('li');
@@ -754,11 +785,18 @@
       save();
       el.introDlg.close();
       startGps();
+      if (letterUnread) openLetter();
     });
     $('tryBtn').addEventListener('click', () => {
       el.introDlg.close();
       setTest(true);
+      if (letterUnread) openLetter();
     });
+
+    $('letterBtn').hidden = !LETTER;
+    $('letterBtn').addEventListener('click', openLetter);
+    $('letterClose').addEventListener('click', () => el.letterDlg.close());
+    el.letterDlg.addEventListener('close', closedLetter);
 
     $('unlockClose').addEventListener('click', () => el.unlockDlg.close());
     el.unlockDlg.addEventListener('close', () => {
@@ -767,8 +805,8 @@
       showNextUnlock();
     });
 
-    // Tryck utanför stänger meny och upplåsningsruta.
-    [el.menuDlg, el.unlockDlg].forEach((dlg) => {
+    // Tryck utanför stänger meny, brev och upplåsningsruta.
+    [el.menuDlg, el.letterDlg, el.unlockDlg].forEach((dlg) => {
       dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     });
 
@@ -785,10 +823,14 @@
     el.testToggle.disabled = true;
     el.testBanner.textContent = `Förhandsvisning ${weekLabel(WEEK.start).toLowerCase()}: tryck på kartan`;
     setTest(true);
+    openLetter();
   } else {
     render();
-    if (state.started) startGps();
-    else el.introDlg.showModal();
+    if (!state.started) el.introDlg.showModal();
+    else {
+      startGps();
+      if (letterUnread) openLetter();
+    }
   }
 
   // En flik som legat öppen över veckoskiftet ska inte fortsätta på förra veckans lista.

@@ -164,6 +164,7 @@ a { color: inherit; }
   background: rgba(18, 19, 28, .9); color: var(--fog);
 }
 .icon-btn:hover { border-color: var(--dim); }
+.icon-btn[hidden] { display: none; }
 
 .map-tools {
   position: fixed; z-index: 4; right: var(--pad); top: calc(68px + env(safe-area-inset-top));
@@ -285,6 +286,19 @@ a { color: inherit; }
 .steps li { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: baseline; counter-increment: step; color: var(--dim); }
 .steps li::before { content: "0" counter(step); flex: none; color: var(--uv); font-weight: 600; font-size: 12px; }
 .steps b { color: var(--fog); font-weight: 600; }
+
+/* Brevet: ett linjerat papper. All höjd är hela rader (--row) så att texten står på linjerna. */
+.paper {
+  --row: 26px;
+  display: flex; flex-direction: column; gap: var(--row);
+  padding: var(--row) 18px; color: var(--ink);
+  background: var(--fog) repeating-linear-gradient(to bottom, transparent 0 calc(var(--row) - 1px), rgba(10, 11, 17, .13) calc(var(--row) - 1px) var(--row));
+  font-size: 15px; line-height: var(--row);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+.paper h2 { font-family: var(--font-body); font-weight: 600; font-size: inherit; line-height: inherit; }
+.paper-date { text-align: right; font-size: 13px; color: rgba(10, 11, 17, .62); }
+.paper-sign { font-weight: 600; }
 
 .unlock { text-align: center; align-items: center; border-color: var(--sodium); }
 .unlock .dlg-actions { align-self: stretch; }
